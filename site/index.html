@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Тайный Санта</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Playfair+Display:wght@600;800&family=Marck+Script&family=Oswald:wght@500;700&family=Manrope:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#2b2523; --card:#ffdcbf; --ink:#3a2a22; --accent:#c8321f; --btn:#2b2523; --btn-ink:#ffdcbf;
+          --head:'Nunito',sans-serif; --body:'Nunito',sans-serif; --radius:28px; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; }
+  body { font-family:var(--body); color:var(--ink); display:flex; align-items:center; justify-content:center;
+         padding:20px; background:var(--bg); }
+  .card { width:100%; max-width:420px; background:var(--card); border-radius:var(--radius); padding:32px 24px; text-align:center;
+          box-shadow:0 20px 50px rgba(0,0,0,.35); }
+  h1 { font-family:var(--head); font-size:34px; line-height:1.1; margin:0 0 10px; }
+  .hint { opacity:.75; margin:0 0 24px; }
+  button { font:inherit; font-family:var(--head); font-weight:700; font-size:18px; width:100%; padding:16px; border:0; cursor:pointer;
+           background:var(--btn); color:var(--btn-ink); border-radius:calc(var(--radius) / 2); }
+  .reveal { display:none; }
+  .reveal.on { display:block; animation:pop .5s ease; }
+  .who { font-family:var(--head); font-size:44px; line-height:1.05; color:var(--accent); margin:10px 0 14px; word-break:break-word; }
+  .small { font-size:14px; opacity:.7; }
+  @keyframes pop { from { transform:scale(.85); opacity:0; } to { transform:scale(1); opacity:1; } }
+
+  /* 1 — Лера */
+  body.t1 { background:linear-gradient(#2b2523 55%, #7a1b14 100%); }
+  /* 2 — Степа: открытки */
+  body.t2 { --card:#fbf4ec; --ink:#5b1423; --accent:#d4261c; --btn:#5b1423; --btn-ink:#fbf4ec;
+            --head:'Playfair Display',serif; --body:'Manrope',sans-serif; --radius:26px;
+            background-color:#d4261c;
+            background-image:linear-gradient(135deg,#b7d7ec 25%,transparent 25%),linear-gradient(225deg,#b7d7ec 25%,transparent 25%),
+                             linear-gradient(45deg,#b7d7ec 25%,transparent 25%),linear-gradient(315deg,#b7d7ec 25%,transparent 25%);
+            background-size:56px 56px; background-position:28px 0,28px 0,0 0,0 0; }
+  body.t2 .card { border:12px solid #d4261c; outline:3px dotted #b7d7ec; outline-offset:-9px; }
+  body.t2 .who { font-family:'Marck Script',cursive; font-weight:400; }
+  body.t2 button { font-family:'Manrope',sans-serif; }
+  /* 3 — Юля */
+  body.t3 { --bg:#ede6da; --card:#f7f3ec; --ink:#2f2f2f; --accent:#d04a4a; --btn:#2f2f2f; --btn-ink:#fff;
+            --head:'Oswald',sans-serif; --body:'Manrope',sans-serif; --radius:20px;
+            background:linear-gradient(#c94b4b 0 220px,#ede6da 220px); align-items:flex-start; padding-top:90px; }
+  body.t3 h1, body.t3 .who, body.t3 button { text-transform:uppercase; }
+  body.t3 button { border-radius:6px; letter-spacing:1px; }
+</style>
+</head>
+<body>
+  <main class="card" id="card">
+    <h1 id="title">Тайный Санта</h1>
+    <p class="hint" id="hint">Открываю твою ссылку…</p>
+
+    <div id="start" style="display:none">
+      <button id="open">Узнать, кому я дарю</button>
+    </div>
+
+    <div class="reveal" id="result">
+      <p class="hint script">Ты даришь подарок:</p>
+      <div class="who" id="who"></div>
+      <p class="small">Никому не говори — это тайна! 🎅</p>
+    </div>
+  </main>
+
+<script>
+(function () {
+  var theme = new URLSearchParams(location.search).get('t');
+  if (['1', '2', '3'].indexOf(theme) === -1) theme = '1';
+  document.body.className = 't' + theme;
+
+  var title = document.getElementById('title');
+  var hint = document.getElementById('hint');
+
+  function fail(msg) {
+    hint.textContent = msg;
+    document.getElementById('start').style.display = 'none';
+  }
+
+  try {
+    // Всё после «#» остаётся в браузере и на сервер не отправляется.
+    var raw = location.hash.slice(1);
+    if (!raw) throw new Error('empty');
+    var b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    var bin = atob(b64);
+    var bytes = Uint8Array.from(bin, function (c) { return c.charCodeAt(0); });
+    var data = JSON.parse(new TextDecoder('utf-8').decode(bytes));
+    if (!data.g || !data.r) throw new Error('bad');
+
+    title.textContent = 'Привет, ' + data.g + '!';
+    hint.textContent = 'Нажми, чтобы узнать, кому ты даришь подарок. Только чтобы никто не подглядывал.';
+    document.getElementById('start').style.display = 'block';
+    document.getElementById('open').addEventListener('click', function () {
+      document.getElementById('who').textContent = data.r;
+      document.getElementById('start').style.display = 'none';
+      hint.style.display = 'none';
+      document.getElementById('result').classList.add('on');
+    });
+  } catch (e) {
+    title.textContent = 'Ссылка не открылась';
+    fail('Похоже, ссылка повреждена. Попроси ведущего отправить её ещё раз.');
+  }
+})();
+</script>
+</body>
+</html>
